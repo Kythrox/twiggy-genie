@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Genie · Twiggy</title>
+    <meta
+      name="description"
+      content="Genie is Twiggy's AI food ordering assistant. It searches real restaurants, enforces your diet and allergens, and asks before placing an order."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="/styles.css" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231c1712'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%23f2763d'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23fdf3e3'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
+    <div class="app" id="app" hidden>
+      <aside class="rail" aria-label="Sections">
+        <div class="rail-brand" title="Twiggy Genie"><span class="orb small"></span></div>
+        <nav class="rail-nav">
+          <button class="rail-btn is-active" data-view="chat" title="Chat" aria-label="Chat">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v7A2.5 2.5 0 0 1 17.5 15H10l-4.4 3.3A1 1 0 0 1 4 17.5Z"
+              />
+            </svg>
+          </button>
+          <button class="rail-btn" data-view="orders" title="Orders" aria-label="Orders">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 3h10a2 2 0 0 1 2 2v16l-7-4-7 4V5a2 2 0 0 1 2-2Z" />
+            </svg>
+          </button>
+          <button class="rail-btn" data-view="profile" title="Profile" aria-label="Profile">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4.5 20a7.5 7.5 0 0 1 15 0" />
+            </svg>
+          </button>
+        </nav>
+        <button class="rail-btn rail-exit" id="logout" title="Sign out" aria-label="Sign out">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+            <path d="M10 8l-4 4 4 4M6 12h10" />
+          </svg>
+        </button>
+      </aside>
+
+      <div class="shell">
+        <header class="topbar">
+          <div class="brand">
+            <span class="orb"></span>
+            <div class="brand-text">
+              <p class="brand-name">Twiggy <em>Genie</em></p>
+              <p class="brand-sub" id="mode-label">Connecting…</p>
+            </div>
+          </div>
+          <div class="topbar-right">
+            <span class="chip" id="chip-city" title="Delivery city">—</span>
+            <span class="chip" id="chip-diet" title="Saved diet">—</span>
+            <button class="avatar" id="avatar" title="Open profile" aria-label="Open profile">
+              G
+            </button>
+          </div>
+        </header>
+
+        <main class="content">
+          <section class="view is-active" id="view-chat">
+            <div class="workspace">
+              <section class="panel chat-panel">
+                <header class="panel-head">
+                  <div>
+                    <h2>Conversation</h2>
+                    <p class="panel-sub">Plain language in, real MCP tool calls out.</p>
+                  </div>
+                  <button class="ghost small" id="clear-chat" type="button">New chat</button>
+                </header>
+                <div class="genie-dock">
+                  <div class="genie-figure" id="genie"></div>
+                  <div class="genie-copy">
+                    <p class="genie-name">Zaffi <span class="genie-tag">lamp spirit</span></p>
+                    <p class="genie-status" id="genie-status" role="status">Ready when you are.</p>
+                  </div>
+                </div>
+                <div class="messages" id="messages" aria-live="polite"></div>
+                <div class="suggestions" id="suggestions"></div>
+                <form class="composer" id="composer">
+                  <label class="sr-only" for="message">Message Genie</label>
+                  <textarea
+                    id="message"
+                    rows="1"
+                    maxlength="2000"
+                    placeholder="Something spicy under ₹300"
+                  ></textarea>
+                  <button
+                    class="mic"
+                    id="mic"
+                    type="button"
+                    aria-label="Hold to talk"
+                    aria-pressed="false"
+                    title="Hold to talk"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <rect x="9" y="3" width="6" height="11" rx="3" />
+                      <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" />
+                    </svg>
+                  </button>
+                  <button class="send" id="send" type="submit" aria-label="Send message">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 12h14M13 6l6 6-6 6" />
+                    </svg>
+                  </button>
+                </form>
+                <div class="voice-row">
+                  <p class="voice-status" id="voice-status" role="status" aria-live="polite"></p>
+                  <label class="voice-toggle" for="tts-toggle">
+                    <input type="checkbox" id="tts-toggle" />
+                    <span>Speak replies</span>
+                  </label>
+                </div>
+                <p class="composer-hint">
+                  Enter to send · Shift + Enter for a new line · Hold the microphone to dictate,
+                  then check the words · Genie never places an order without your approval
+                </p>
+              </section>
+
+              <section class="panel activity-panel" id="activity-panel">
+                <header class="panel-head">
+                  <div>
+                    <h2>Tool activity</h2>
+                    <p class="panel-sub">Actual MCP calls, no reasoning traces</p>
+                  </div>
+                  <span class="live" id="live"><span class="dot"></span>live</span>
+                </header>
+                <div class="activity" id="activity"></div>
+              </section>
+
+              <section class="panel cart-panel" id="cart-panel">
+                <header class="panel-head">
+                  <div>
+                    <h2>Your cart</h2>
+                    <p class="panel-sub" id="cart-sub">Live from the MCP server</p>
+                  </div>
+                  <button class="icon-btn" id="cart-refresh" type="button" title="Refresh cart">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />
+                    </svg>
+                  </button>
+                </header>
+                <div class="cart-body" id="cart-body"></div>
+                <footer class="cart-foot" id="cart-foot"></footer>
+              </section>
+            </div>
+          </section>
+
+          <section class="view" id="view-orders">
+            <div class="view-head">
+              <div>
+                <p class="eyebrow">Order history</p>
+                <h1>Your orders</h1>
+                <p class="view-sub">
+                  Delivery progress is simulated from the placement time. There is no live courier
+                  feed.
+                </p>
+              </div>
+              <button class="ghost" id="orders-refresh" type="button">Refresh</button>
+            </div>
+            <div class="orders-grid">
+              <div class="panel orders-list" id="orders-list"></div>
+              <div class="panel order-detail" id="order-detail">
+                <div class="empty subtle">
+                  <p>Select an order to see its timeline.</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="view-profile">
+            <div class="view-head">
+              <div>
+                <p class="eyebrow">Account</p>
+                <h1>Profile</h1>
+                <p class="view-sub">
+                  Diet and allergens are enforced on the server for every order, in chat and in
+                  Carts.
+                </p>
+              </div>
+            </div>
+            <div class="profile-grid">
+              <form class="panel profile-card" id="profile-form">
+                <div class="field">
+                  <label for="profile-diet">Diet</label>
+                  <select id="profile-diet">
+                    <option value="veg">Vegetarian</option>
+                    <option value="jain">Jain</option>
+                    <option value="eggetarian">Eggetarian</option>
+                    <option value="nonveg">Non-vegetarian</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <span class="label">Allergens to avoid</span>
+                  <div class="checks" id="profile-allergens"></div>
+                  <p class="hint">
+                    Dishes without declared allergen data are treated as unknown, never as allergen
+                    free.
+                  </p>
+                </div>
+                <div class="field">
+                  <label for="profile-address">Delivery address</label>
+                  <input id="profile-address" maxlength="200" placeholder="Flat, street, area" />
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <label for="profile-city">City</label>
+                    <select id="profile-city"></select>
+                  </div>
+                  <div class="field">
+                    <label for="profile-budget">Default budget (₹)</label>
+                    <input id="profile-budget" type="number" min="50" step="50" placeholder="600" />
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button class="primary" type="submit">Save profile</button>
+                  <span class="form-status" id="profile-status" role="status"></span>
+                </div>
+              </form>
+              <aside class="panel account-card" id="account-card"></aside>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <div class="auth" id="auth" hidden>
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="genie-figure auth-genie" id="auth-genie"></div>
+          <h1>Twiggy <em>Genie</em></h1>
+          <p>
+            Tell Genie what you want. It searches the city, checks your diet and allergens, builds
+            the cart and prepares the order — then waits for your approval.
+          </p>
+          <ul class="auth-points">
+            <li>Eight MCP tools, the same ones external clients use</li>
+            <li>Server-side diet and allergen checks on every dish</li>
+            <li>Nothing is ordered without an explicit confirmation</li>
+          </ul>
+          <p class="auth-foot">Delivery times are estimates. Tracking is simulated.</p>
+        </div>
+        <div class="auth-form">
+          <div class="auth-tabs" role="tablist">
+            <button type="button" data-tab="login" class="is-active" role="tab">Sign in</button>
+            <button type="button" data-tab="register" role="tab">Create account</button>
+          </div>
+
+          <form id="login-form" class="stack">
+            <div class="field">
+              <label for="login-email">Email</label>
+              <input id="login-email" type="email" autocomplete="email" required />
+            </div>
+            <div class="field">
+              <label for="login-password">Password</label>
+              <input id="login-password" type="password" autocomplete="current-password" required />
+            </div>
+            <p class="form-error" id="login-error" role="alert"></p>
+            <button class="primary wide" type="submit">Sign in</button>
+          </form>
+
+          <form id="register-form" class="stack" hidden>
+            <div class="field-row">
+              <div class="field">
+                <label for="register-name">Name</label>
+                <input id="register-name" autocomplete="name" maxlength="80" />
+              </div>
+              <div class="field">
+                <label for="register-city">City</label>
+                <select id="register-city"></select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="register-email">Email</label>
+              <input id="register-email" type="email" autocomplete="email" required />
+            </div>
+            <div class="field">
+              <label for="register-password">Password</label>
+              <input
+                id="register-password"
+                type="password"
+                autocomplete="new-password"
+                minlength="10"
+                required
+              />
+              <p class="hint">At least 10 characters, with letters and digits.</p>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="register-diet">Diet</label>
+                <select id="register-diet">
+                  <option value="veg">Vegetarian</option>
+                  <option value="jain">Jain</option>
+                  <option value="eggetarian">Eggetarian</option>
+                  <option value="nonveg">Non-vegetarian</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="register-budget">Budget (₹)</label>
+                <input id="register-budget" type="number" min="50" step="50" placeholder="600" />
+              </div>
+            </div>
+            <div class="field">
+              <span class="label">Allergens to avoid</span>
+              <div class="checks" id="register-allergens"></div>
+            </div>
+            <div class="field">
+              <label for="register-address">Delivery address</label>
+              <input id="register-address" maxlength="200" placeholder="Flat, street, area" />
+            </div>
+            <p class="form-error" id="register-error" role="alert"></p>
+            <button class="primary wide" type="submit">Create account</button>
+          </form>
+
+          <div class="auth-demo">
+            <div class="divider"><span>or try it now</span></div>
+            <p class="hint">A demo session uses the real evaluation-token endpoint.</p>
+            <div class="field-row">
+              <div class="field">
+                <label for="demo-diet">Diet</label>
+                <select id="demo-diet">
+                  <option value="veg">Vegetarian</option>
+                  <option value="jain">Jain</option>
+                  <option value="eggetarian">Eggetarian</option>
+                  <option value="nonveg">Non-vegetarian</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="demo-city">City</label>
+                <select id="demo-city"></select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="demo-address">Delivery address</label>
+              <input id="demo-address" maxlength="200" value="42 Residency Road" />
+            </div>
+            <p class="form-error" id="demo-error" role="alert"></p>
+            <button class="secondary wide" type="button" id="demo-button">
+              Start demo session
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+
+    <div class="modal" id="modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-genie" id="modal-genie"></div>
+        <h2 id="modal-title">Order placed</h2>
+        <p id="modal-body"></p>
+        <div class="modal-actions">
+          <button class="primary" id="modal-primary" type="button">Track order</button>
+          <button class="ghost" id="modal-close" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

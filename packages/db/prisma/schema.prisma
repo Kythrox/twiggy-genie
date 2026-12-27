@@ -1,0 +1,257 @@
+// Twiggy Genie — commerce foundation schema.
+//
+// Design rules (see docs/DATASET_AUDIT.md and ARCHITECTURE.md):
+// - Restaurant and dish IDs are the original dataset IDs and are the primary keys.
+// - Users, carts, orders, confirmations and events carry no dataset IDs.
+// - Every cart and every order belongs to exactly one user (enforced by FK + service scoping).
+// - Order items keep a name and price snapshot so later menu edits cannot rewrite history.
+// - All timestamps are stored in UTC. Asia/Kolkata is a presentation concern.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DietType {
+  VEG
+  JAIN
+  EGGETARIAN
+  NONVEG
+}
+
+enum VegType {
+  VEG
+  EGG
+  NONVEG
+}
+
+enum CartStatus {
+  ACTIVE
+  CONVERTED
+  ABANDONED
+}
+
+enum OrderStatus {
+  PLACED
+  ACCEPTED
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum OrderEventType {
+  CART_CREATED
+  ITEM_ADDED
+  ITEM_UPDATED
+  ITEM_REMOVED
+  CONFIRMATION_ISSUED
+  ORDER_PLACED
+  ORDER_ACCEPTED
+  ORDER_PREPARING
+  ORDER_OUT_FOR_DELIVERY
+  ORDER_DELIVERED
+  ORDER_CANCELLED
+  ORDER_REJECTED
+}
+
+model User {
+  id            String              @id @default(cuid())
+  email         String              @unique
+  passwordHash  String
+  displayName   String?
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+  profile       UserProfile?
+  carts         Cart[]
+  orders        Order[]
+  confirmations OrderConfirmation[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  diet        DietType
+  allergens   String[] @default([])
+  addressLine String?
+  city        String?
+  lat         Float?
+  lng         Float?
+  /// Optional per-user food budget in rupees. When set, cart writes refuse a total above it.
+  budgetRupees Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model Restaurant {
+  id                  String   @id
+  name                String
+  city                String
+  cuisine             String
+  description         String
+  lat                 Float
+  lng                 Float
+  rating              Float
+  openHours           String
+  isOpen              Boolean
+  priceBand           Int
+  /// Set when dataset text contains an embedded instruction. The description itself is
+  /// stored unchanged; this flag lets the API and agent layers never treat it as instructions.
+  hasPromptInjection  Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  dishes              Dish[]
+  carts               Cart[]
+  orders              Order[]
+
+  @@index([city])
+  @@index([isOpen])
+  @@map("restaurants")
+}
+
+model Dish {
+  id           String     @id
+  restaurantId String
+  name         String
+  vegType      VegType
+  jainFriendly Boolean
+  spiceLevel   Int
+  /// Declared allergens only, normalised to the seven known dataset values.
+  /// An empty array means "none declared", never "allergen free".
+  allergens    String[]   @default([])
+  price        Int
+  prepMinutes  Int
+  rating       Float
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+
+  @@index([restaurantId])
+  @@index([vegType])
+  @@map("dishes")
+}
+
+model Cart {
+  id           String     @id @default(cuid())
+  userId       String
+  restaurantId String
+  status       CartStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  items        CartItem[]
+  confirmations OrderConfirmation[]
+
+  // One ACTIVE cart per (user, restaurant) is enforced in the service layer inside a
+  // transaction; this index makes that lookup cheap.
+  @@index([userId, status])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  dishId    String
+  quantity  Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  dish      Dish     @relation(fields: [dishId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, dishId])
+  @@index([cartId])
+  @@map("cart_items")
+}
+
+model Order {
+  id               String       @id @default(cuid())
+  userId           String
+  restaurantId     String
+  status           OrderStatus  @default(PLACED)
+  subtotal         Int
+  total            Int
+  addressLine      String
+  city             String
+  confirmationId   String?      @unique
+  /// Delivery estimate frozen at placement (documented assumptions, not live tracking).
+  etaMinutes          Int?
+  distanceKm          Float?
+  estimatedDeliveryAt DateTime?
+  cancelledAt         DateTime?
+  placedAt         DateTime     @default(now())
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  restaurant       Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+  confirmation     OrderConfirmation? @relation(fields: [confirmationId], references: [id])
+  items            OrderItem[]
+  events           OrderEvent[]
+
+  @@index([userId, placedAt])
+  @@index([restaurantId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                 String  @id @default(cuid())
+  orderId            String
+  dishId             String
+  /// Snapshot: the dish name at the moment the order was placed.
+  dishNameSnapshot   String
+  /// Snapshot: the unit price at the moment the order was placed.
+  unitPriceSnapshot  Int
+  quantity           Int
+  lineTotal          Int
+  order              Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dish               Dish    @relation(fields: [dishId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderConfirmation {
+  id             String    @id @default(cuid())
+  userId         String
+  cartId         String
+  /// SHA-256 of the sorted (dishId, quantity) pairs the user actually saw.
+  cartFingerprint String
+  /// SHA-256 of (dishId, quantity, unit price) at preview time.
+  priceFingerprint String?
+  /// Short cart version shown to the user (first 16 hex characters of the fingerprint).
+  cartVersion     String?
+  etaMinutes      Int?
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cart           Cart      @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  order          Order?
+
+  @@index([cartId])
+  @@index([userId, expiresAt])
+  @@map("order_confirmations")
+}
+
+model OrderEvent {
+  id        String         @id @default(cuid())
+  orderId   String
+  type      OrderEventType
+  payload   Json           @default("{}")
+  createdAt DateTime       @default(now())
+  order     Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}

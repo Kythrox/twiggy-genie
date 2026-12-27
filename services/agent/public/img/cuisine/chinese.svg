@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Illustration of Chinese food">
+  <defs>
+    <radialGradient id="ch-bg" cx="48%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#fffaf0"/><stop offset="100%" stop-color="#f7ead2"/>
+    </radialGradient>
+    <linearGradient id="ch-bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4a3122"/><stop offset="100%" stop-color="#251811"/>
+    </linearGradient>
+    <linearGradient id="ch-noodle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f7dda4"/><stop offset="100%" stop-color="#dfb877"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#ch-bg)"/>
+  <rect x="18" y="18" width="564" height="364" rx="26" fill="none" stroke="#c9a227" stroke-opacity=".28"/>
+  <ellipse cx="300" cy="330" rx="190" ry="28" fill="#b48a4c" opacity=".16"/>
+  <g>
+    <ellipse cx="300" cy="232" rx="122" ry="24" fill="url(#ch-bowl)"/>
+    <path d="M178 230c0 60 56 88 122 88s122-28 122-88Z" fill="url(#ch-bowl)"/>
+    <ellipse cx="300" cy="228" rx="110" ry="19" fill="#7c5130" opacity=".55"/>
+    <g stroke="url(#ch-noodle)" stroke-width="7" stroke-linecap="round" fill="none">
+      <path d="M214 224c26-14 52-6 72 4 22 11 44 6 60-4 14-9 30-8 40 0"/>
+      <path d="M222 238c30-8 54 0 74 8 22 9 42 2 56-6"/>
+      <path d="M250 210c18 8 40 10 58 4 16-5 30-4 42 2"/>
+    </g>
+    <g fill="#3f7d52">
+      <ellipse cx="258" cy="216" rx="12" ry="5.4" transform="rotate(-16 258 216)"/>
+      <ellipse cx="344" cy="212" rx="10" ry="4.6" transform="rotate(18 344 212)"/>
+    </g>
+    <g fill="#e8a13c">
+      <circle cx="282" cy="206" r="6"/><circle cx="328" cy="228" r="5"/>
+    </g>
+    <g fill="#c2452a"><circle cx="306" cy="202" r="3.4"/><circle cx="252" cy="232" r="3"/></g>
+  </g>
+  <g stroke="#8a5a2b" stroke-width="9" stroke-linecap="round">
+    <path d="M356 118 214 232"/>
+    <path d="M392 126 236 240"/>
+  </g>
+  <g>
+    <path d="M410 300c-4-26 8-48 30-54 20-5 36 6 38 24 2 16-10 28-26 32-16 4-34 2-42-2Z" fill="#f2cf8a"/>
+    <path d="M424 288c10-6 22-8 32-4" stroke="#c99a52" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

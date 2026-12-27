@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Illustration of biryani">
+  <defs>
+    <radialGradient id="bi-bg" cx="48%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#fffaf0"/><stop offset="100%" stop-color="#f7ead2"/>
+    </radialGradient>
+    <linearGradient id="bi-handi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e5ad68"/><stop offset="60%" stop-color="#c1833f"/><stop offset="100%" stop-color="#8e5322"/>
+    </linearGradient>
+    <linearGradient id="bi-rice" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fdf1cf"/><stop offset="100%" stop-color="#ecd39a"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#bi-bg)"/>
+  <rect x="18" y="18" width="564" height="364" rx="26" fill="none" stroke="#c9a227" stroke-opacity=".28"/>
+  <ellipse cx="292" cy="330" rx="188" ry="28" fill="#b48a4c" opacity=".16"/>
+  <g>
+    <path d="M182 210c-10 0-14 8-8 14l14 10c-2 40 34 70 104 70s106-30 104-70l14-10c6-6 2-14-8-14Z" fill="url(#bi-handi)"/>
+    <ellipse cx="292" cy="210" rx="110" ry="26" fill="#7a421a" opacity=".35"/>
+    <ellipse cx="292" cy="206" rx="102" ry="22" fill="url(#bi-rice)"/>
+    <ellipse cx="292" cy="200" rx="84" ry="18" fill="#fdf6dd"/>
+    <g stroke="#e2a52f" stroke-width="3" stroke-linecap="round" opacity=".9">
+      <path d="M232 198c14-8 28-10 42-6M270 206c16-6 30-4 44 2M314 196c14-6 28-4 40 4"/>
+    </g>
+    <g fill="#b4471f">
+      <circle cx="250" cy="200" r="4"/><circle cx="330" cy="204" r="3.4"/><circle cx="298" cy="192" r="3"/>
+    </g>
+    <g fill="#3f7d52">
+      <ellipse cx="278" cy="206" rx="9" ry="4.6" transform="rotate(-16 278 206)"/>
+      <ellipse cx="318" cy="198" rx="7" ry="3.8" transform="rotate(24 318 198)"/>
+    </g>
+    <g fill="#e6cfa4">
+      <ellipse cx="300" cy="188" rx="7" ry="3"/>
+      <ellipse cx="284" cy="214" rx="6" ry="2.6"/>
+    </g>
+  </g>
+  <g>
+    <ellipse cx="478" cy="292" rx="52" ry="13" fill="#dfe8d4"/>
+    <path d="M430 288c0 24 20 34 48 34s48-10 48-34Z" fill="#f2f6ea"/>
+    <ellipse cx="478" cy="287" rx="46" ry="10" fill="#eef3e2"/>
+    <ellipse cx="478" cy="287" rx="38" ry="7.6" fill="#fffdf6"/>
+    <circle cx="464" cy="286" r="4" fill="#7fae6a"/>
+    <circle cx="490" cy="288" r="3" fill="#7fae6a"/>
+  </g>
+  <g>
+    <ellipse cx="452" cy="176" rx="54" ry="12" fill="#c1833f" opacity=".35"/>
+    <path d="M404 172c0 20 20 30 48 30s48-10 48-30Z" fill="#d29a52"/>
+    <path d="M410 168c8-10 30-16 42-16s34 6 42 16" fill="#e5ad68"/>
+    <circle cx="452" cy="164" r="7" fill="#f4d9a6"/>
+  </g>
+</svg>

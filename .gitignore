@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local PostgreSQL data directory (embedded dev database)
+.pgdata/
+.pglog
+
+# Test and tooling output
+coverage/
+.vitest/
+*.log
+npm-debug.log*
+
+# Editor and OS
+.DS_Store
+.idea/
+.vscode/
+
+# This chat's evidence folder (screenshots, raw evaluation output, supplied dataset zip)
+/files/
+.logs/
+
+# Supplied challenge dataset (no redistribution licence). Download it locally; never commit it.
+/data/twiggy_genie_v1/

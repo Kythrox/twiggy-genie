@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": [
+    "packages/shared/src/**/*.ts",
+    "packages/shared/test/**/*.ts",
+    "packages/db/src/**/*.ts",
+    "packages/db/scripts/**/*.ts",
+    "packages/db/test/**/*.ts",
+    "apps/api/src/**/*.ts",
+    "apps/api/test/**/*.ts",
+    "packages/commerce/src/**/*.ts",
+    "packages/commerce/test/**/*.ts",
+    "services/mcp-server/src/**/*.ts",
+    "services/mcp-server/test/**/*.ts",
+    "services/agent/src/**/*.ts",
+    "services/agent/test/**/*.ts",
+    "scripts/**/*.mjs"
+  ],
+  "exclude": ["node_modules", ".pgdata"]
+}

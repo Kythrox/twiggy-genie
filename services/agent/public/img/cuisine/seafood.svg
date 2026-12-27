@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Illustration of seafood">
+  <defs>
+    <radialGradient id="se-bg" cx="48%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#fffaf0"/><stop offset="100%" stop-color="#f4ecdc"/>
+    </radialGradient>
+    <linearGradient id="se-curry" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e0b04e"/><stop offset="100%" stop-color="#b8801f"/>
+    </linearGradient>
+    <linearGradient id="se-bowl" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e8e2d4"/><stop offset="100%" stop-color="#cfc4ad"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#se-bg)"/>
+  <rect x="18" y="18" width="564" height="364" rx="26" fill="none" stroke="#c9a227" stroke-opacity=".28"/>
+  <ellipse cx="296" cy="328" rx="190" ry="28" fill="#b48a4c" opacity=".16"/>
+  <g>
+    <ellipse cx="300" cy="240" rx="126" ry="26" fill="url(#se-bowl)"/>
+    <path d="M174 238c0 56 56 84 126 84s126-28 126-84Z" fill="url(#se-bowl)"/>
+    <ellipse cx="300" cy="236" rx="112" ry="20" fill="url(#se-curry)"/>
+    <g>
+      <path d="M232 240c18-16 42-18 64-8 20 9 34 4 46-6 10-8 24-6 30 4 4 8-2 16-12 18-26 6-56 4-80-2-20-5-38-4-48-6Z" fill="#f2d9b0"/>
+      <circle cx="286" cy="230" r="4" fill="#b8801f"/>
+      <path d="M244 232c10-8 22-10 32-6" stroke="#c99a52" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+    <g fill="#3f7d52">
+      <ellipse cx="330" cy="252" rx="11" ry="5" transform="rotate(-18 330 252)"/>
+      <ellipse cx="256" cy="256" rx="8" ry="4" transform="rotate(16 256 256)"/>
+    </g>
+    <g fill="#c2452a" opacity=".8">
+      <circle cx="278" cy="252" r="3"/><circle cx="366" cy="240" r="2.6"/>
+    </g>
+  </g>
+  <g>
+    <circle cx="468" cy="166" r="30" fill="#f2d07a"/>
+    <path d="M468 136a30 30 0 0 1 0 60c-7-18-7-42 0-60Z" fill="#e5bb55"/>
+    <path d="M460 148c5 11 5 25 0 36" stroke="#fff3c9" stroke-width="3" fill="none" opacity=".7"/>
+  </g>
+  <g>
+    <path d="M424 296c16-10 34-8 46 4 8 8 8 20-2 26-12 7-30 4-40-6-8-8-10-18-4-24Z" fill="#d9b98a" opacity=".8"/>
+    <path d="M432 300c10-4 22-2 30 4" stroke="#a8753f" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

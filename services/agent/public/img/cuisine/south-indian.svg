@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Illustration of South Indian food">
+  <defs>
+    <radialGradient id="si-bg" cx="50%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#fffaf0"/><stop offset="100%" stop-color="#f7ead2"/>
+    </radialGradient>
+    <linearGradient id="si-leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5b9a68"/><stop offset="100%" stop-color="#32704a"/>
+    </linearGradient>
+    <linearGradient id="si-dosa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f9dfa4"/><stop offset="55%" stop-color="#e9b96a"/><stop offset="100%" stop-color="#cf9846"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#si-bg)"/>
+  <rect x="18" y="18" width="564" height="364" rx="26" fill="none" stroke="#c9a227" stroke-opacity=".28"/>
+  <ellipse cx="300" cy="326" rx="200" ry="28" fill="#b48a4c" opacity=".16"/>
+  <g>
+    <path d="M96 268c-26-10-30-40-4-56 30-18 96-26 208-26s178 8 208 26c26 16 22 46-4 56-46 18-146 26-204 26s-158-8-204-26Z" fill="url(#si-leaf)"/>
+    <path d="M120 258c40 12 112 18 180 18s140-6 180-18" stroke="#255a3c" stroke-width="3" fill="none" opacity=".45"/>
+    <g stroke="#3f7d52" stroke-width="2" opacity=".55">
+      <path d="M170 274c40 8 90 12 130 12M300 286c50 0 96-4 132-12"/>
+    </g>
+  </g>
+  <g>
+    <path d="M188 258c-16-16-10-48 16-58 34-13 74-4 116 16 22 10 34 26 24 40-8 12-28 16-56 16-40 0-86-2-100-14Z" fill="url(#si-dosa)"/>
+    <path d="M210 216c26-10 56-6 84 8 14 7 24 16 20 24" stroke="#b8792f" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55"/>
+    <ellipse cx="188" cy="252" rx="18" ry="12" fill="#f6d79a" opacity=".9"/>
+  </g>
+  <g>
+    <ellipse cx="452" cy="286" rx="50" ry="12" fill="#cfd8c8"/>
+    <path d="M404 282c0 22 20 32 48 32s48-10 48-32Z" fill="#eef2e6"/>
+    <ellipse cx="452" cy="281" rx="44" ry="9" fill="#fbfdf5"/>
+    <ellipse cx="452" cy="281" rx="34" ry="6.4" fill="#8fae58"/>
+    <circle cx="442" cy="280" r="2.6" fill="#5c7d3a"/>
+  </g>
+  <g>
+    <ellipse cx="366" cy="300" rx="40" ry="10" fill="#cfd8c8"/>
+    <path d="M328 296c0 18 16 26 38 26s38-8 38-26Z" fill="#f1f4e9"/>
+    <ellipse cx="366" cy="295" rx="34" ry="8" fill="#fdfef7"/>
+    <ellipse cx="366" cy="295" rx="26" ry="5.6" fill="#e8dcc0"/>
+    <circle cx="358" cy="294" r="2" fill="#c2452a"/>
+  </g>
+</svg>

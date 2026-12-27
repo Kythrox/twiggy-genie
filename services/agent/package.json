@@ -1,0 +1,23 @@
+{
+  "name": "@twiggy/agent",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Twiggy Genie agent runtime: LLM tool calling over the existing MCP server, plus the Genie web application.",
+  "main": "./src/main.ts",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^2.0.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@prisma/client": "6.19.3",
+    "@twiggy/commerce": "*",
+    "@twiggy/db": "*",
+    "@twiggy/shared": "*",
+    "ai": "^5.0.0",
+    "dotenv": "^16.4.7",
+    "zod": "^3.24.1"
+  }
+}

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" role="img" aria-label="Illustration of desserts">
+  <defs>
+    <radialGradient id="de-bg" cx="48%" cy="30%" r="72%">
+      <stop offset="0%" stop-color="#fffaf2"/><stop offset="100%" stop-color="#f8ecd8"/>
+    </radialGradient>
+    <radialGradient id="de-jamun" cx="36%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#8a4a22"/><stop offset="100%" stop-color="#4d2510"/>
+    </radialGradient>
+    <linearGradient id="de-kulfi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fffdf4"/><stop offset="100%" stop-color="#efe2c6"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#de-bg)"/>
+  <rect x="18" y="18" width="564" height="364" rx="26" fill="none" stroke="#c9a227" stroke-opacity=".28"/>
+  <ellipse cx="290" cy="330" rx="180" ry="26" fill="#b48a4c" opacity=".16"/>
+  <g>
+    <ellipse cx="286" cy="262" rx="112" ry="24" fill="#e6d3ac"/>
+    <path d="M174 258c0 38 50 62 112 62s112-24 112-62Z" fill="#f4e6c9"/>
+    <ellipse cx="286" cy="256" rx="100" ry="18" fill="#d8b273" opacity=".55"/>
+    <ellipse cx="286" cy="254" rx="90" ry="14" fill="#a9712f" opacity=".7"/>
+    <g>
+      <circle cx="246" cy="236" r="26" fill="url(#de-jamun)"/>
+      <circle cx="300" cy="228" r="28" fill="url(#de-jamun)"/>
+      <circle cx="338" cy="244" r="23" fill="url(#de-jamun)"/>
+      <ellipse cx="238" cy="228" rx="8" ry="5" fill="#fff2d2" opacity=".35"/>
+      <ellipse cx="292" cy="218" rx="9" ry="5" fill="#fff2d2" opacity=".32"/>
+    </g>
+    <g fill="#f6e2b4">
+      <circle cx="266" cy="252" r="3"/><circle cx="318" cy="256" r="2.6"/><circle cx="222" cy="250" r="2.2"/>
+    </g>
+  </g>
+  <g>
+    <rect x="424" y="196" width="30" height="86" rx="14" fill="url(#de-kulfi)"/>
+    <ellipse cx="439" cy="196" rx="15" ry="9" fill="#fffef8"/>
+    <g fill="#c2452a" opacity=".8">
+      <ellipse cx="439" cy="192" rx="4" ry="2.4"/>
+      <ellipse cx="430" cy="200" rx="3" ry="2"/>
+    </g>
+    <g fill="#3f7d52" opacity=".85">
+      <ellipse cx="448" cy="202" rx="4" ry="2.2" transform="rotate(24 448 202)"/>
+    </g>
+    <rect x="432" y="282" width="14" height="34" rx="6" fill="#d9b98a"/>
+  </g>
+  <g>
+    <ellipse cx="478" cy="304" rx="42" ry="10" fill="#e6d3ac" opacity=".7"/>
+    <path d="M444 300c0-18 14-30 34-30s34 12 34 30Z" fill="#f3e3c4"/>
+    <ellipse cx="478" cy="284" rx="16" ry="6" fill="#a9712f" opacity=".45"/>
+  </g>
+</svg>
