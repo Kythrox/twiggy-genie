@@ -170,6 +170,8 @@ export const placeOrderSchema = z.object({
   confirmationId: z.string().min(1).max(64),
   addressLine: z.string().trim().min(5).max(200),
   city: z.string().trim().min(1).max(80),
+  /** Required only above the bulk threshold; the commerce layer rejects the order without it. */
+  acknowledgeLargeOrder: z.boolean().optional(),
 });
 
 export const menuQuerySchema = z.object({

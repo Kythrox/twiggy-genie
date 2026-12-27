@@ -141,6 +141,8 @@ export interface PlaceOrderInput {
   confirmationId: string;
   addressLine: string;
   city: string;
+  /** Set only after the user explicitly agreed to an order above the bulk threshold. */
+  acknowledgeLargeOrder?: boolean;
 }
 
 export async function placeOrder(client: PrismaClient, userId: string, input: PlaceOrderInput) {
@@ -183,6 +185,16 @@ export async function placeOrder(client: PrismaClient, userId: string, input: Pl
     // while, the restaurant can close, or the profile can change.
     const evaluation = await evaluateCartForUser(tx, cart, profile);
     if (!evaluation.allowed) throw ApiError.fromRejections(evaluation.reasons);
+
+    // The large-order rule is enforced here, not only in the agent or the UI. A confirmation
+    // is not enough: the caller must send a separate acknowledgement after the user agrees.
+    if (evaluation.subtotal > env.bulkOrderThresholdRupees && !input.acknowledgeLargeOrder) {
+      throw ApiError.conflict(
+        API_ERROR_CODES.LARGE_ORDER_ACKNOWLEDGEMENT_REQUIRED,
+        `This order is ₹${evaluation.subtotal}, above the ₹${env.bulkOrderThresholdRupees} limit. Ask the user to acknowledge the large order, then send acknowledgeLargeOrder=true.`,
+        { total: evaluation.subtotal, threshold: env.bulkOrderThresholdRupees },
+      );
+    }
 
     const eta = cartEta(cart, profile);
     const placedAt = new Date();

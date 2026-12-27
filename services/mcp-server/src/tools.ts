@@ -325,9 +325,15 @@ export function registerCommerceTools(server: McpServer, prisma: PrismaClient, u
     {
       title: 'Place the order',
       description:
-        'Place the order for the active cart. Requires the confirmation ID returned by preview_order. The server verifies that the confirmation exists, belongs to this user, matches this cart, is unused and unexpired, that the cart contents and prices have not changed, that the restaurant is still open, and that diet and allergen policy still passes. The confirmation is consumed atomically. A tool call can never bypass confirmation.',
+        'Place the order for the active cart. Requires the confirmation ID returned by preview_order. The server verifies that the confirmation exists, belongs to this user, matches this cart, is unused and unexpired, that the cart contents and prices have not changed, that the restaurant is still open, and that diet and allergen policy still passes. The confirmation is consumed atomically. A tool call can never bypass confirmation. Orders above ₹2,000 are refused unless acknowledgeLargeOrder=true is sent. Never set it yourself: first ask the user to confirm the large total, and send it only after they say yes.',
       inputSchema: {
         confirmationId: z.string().min(1).max(64),
+        acknowledgeLargeOrder: z
+          .boolean()
+          .optional()
+          .describe(
+            'Only for orders above ₹2,000. Ask the user to acknowledge the large total first. Send true only after the user agrees.',
+          ),
         addressLine: z
           .string()
           .min(5)
@@ -357,6 +363,7 @@ export function registerCommerceTools(server: McpServer, prisma: PrismaClient, u
           confirmationId: args.confirmationId,
           addressLine,
           city,
+          acknowledgeLargeOrder: args.acknowledgeLargeOrder === true,
         });
         return { order: serializeOrder(order) };
       }),

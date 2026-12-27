@@ -158,6 +158,9 @@ export async function placePendingOrder(
       confirmationId: pending.confirmationId,
       addressLine,
       city,
+      // The commerce layer requires this separate flag above ₹2,000. The runtime sets it only
+      // after the approval path recorded the user's explicit bulk acknowledgement.
+      acknowledgeLargeOrder: options.acknowledgeBulk === true,
     });
     const order = data.order as OrderView;
     session.pending = null;
