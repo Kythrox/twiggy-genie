@@ -190,9 +190,69 @@ function summarise(name: string, data: Record<string, unknown>): string {
  * Run the model with the MCP tools. Returns the full assistant text.
  * Tool activity is streamed to the browser exactly like the deterministic planner.
  */
+/** One provider call. Streams text to the browser and returns the text and token usage. */
+async function streamTurn(
+  deps: TurnDeps,
+  model: LanguageModel,
+  system: string,
+  messages: ModelMessage[],
+  tools: Parameters<typeof streamText>[0]['tools'],
+): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
+  const result = streamText({
+    model,
+    system,
+    messages,
+    tools,
+    stopWhen: stepCountIs(agentEnv.llm.maxSteps),
+    // Do not let one provider call hold the request open forever.
+    abortSignal: AbortSignal.timeout(agentEnv.llm.timeoutMs),
+  });
+
+  let text = '';
+  for await (const part of result.fullStream) {
+    if (part.type === 'text-delta') {
+      text += part.text;
+      deps.emit('text', { delta: part.text });
+    } else if (part.type === 'error') {
+      const error = part.error;
+      throw error instanceof Error ? error : new Error(String(error));
+    }
+  }
+  const usage = await result.totalUsage;
+  return {
+    text,
+    inputTokens: usage.inputTokens ?? 0,
+    outputTokens: usage.outputTokens ?? 0,
+  };
+}
+
+/**
+ * A short reply built from the real tool results. Used only when the provider returns no text
+ * twice, so the user still sees what actually happened.
+ */
+function replyFromTools(lastTool: string, lastSummary: string): string {
+  switch (lastTool) {
+    case 'preview_order':
+      return `${lastSummary}. Review the order in the cart panel and press Place order to confirm.`;
+    case 'add_to_cart':
+      return `${lastSummary} in your cart. Review the cart panel, or tell me what to change.`;
+    case 'search_restaurants':
+    case 'get_menu':
+      return `${lastSummary}. Tell me which dish you would like, or say "pick one" and I will choose.`;
+    case 'cancel_order':
+    case 'track_order':
+      return `${lastSummary}.`;
+    default:
+      return lastSummary
+        ? `${lastSummary}. What would you like to do next?`
+        : 'Could you tell me a bit more about what you would like to order?';
+  }
+}
+
 export async function runLlm(deps: TurnDeps, model: LanguageModel): Promise<string> {
   const definitions = modelTools(await deps.mcp.listTools());
   let lastSummary = '';
+  let lastTool = '';
 
   const tools = Object.fromEntries(
     definitions.map((definition) => [
@@ -252,6 +312,7 @@ export async function runLlm(deps: TurnDeps, model: LanguageModel): Promise<stri
             }
 
             lastSummary = summarise(definition.name, data);
+            lastTool = definition.name;
             run.success(lastSummary, { result: data });
             return data;
           } catch (error) {
@@ -277,45 +338,43 @@ export async function runLlm(deps: TurnDeps, model: LanguageModel): Promise<stri
     content: turn.text,
   }));
 
-  const result = streamText({
-    model,
-    system: systemPrompt(deps),
-    messages,
-    tools,
-    stopWhen: stepCountIs(agentEnv.llm.maxSteps),
-    // Do not let one provider call hold the request open forever.
-    abortSignal: AbortSignal.timeout(agentEnv.llm.timeoutMs),
-  });
-
-  let text = '';
-  for await (const part of result.fullStream) {
-    if (part.type === 'text-delta') {
-      text += part.text;
-      deps.emit('text', { delta: part.text });
-    } else if (part.type === 'error') {
-      const error = part.error;
-      throw error instanceof Error ? error : new Error(String(error));
-    }
-  }
-
-  const usage = await result.totalUsage;
+  const system = systemPrompt(deps);
+  let first = await streamTurn(deps, model, system, messages, tools);
   deps.emit('usage', {
     model: agentEnv.llm.model,
-    inputTokens: usage.inputTokens ?? 0,
-    outputTokens: usage.outputTokens ?? 0,
-    totalTokens: usage.totalTokens ?? 0,
+    inputTokens: first.inputTokens,
+    outputTokens: first.outputTokens,
+    totalTokens: first.inputTokens + first.outputTokens,
   });
 
-  if (!text.trim()) {
-    // Some providers end a tool-calling turn with no text. Never leave the user without a
-    // reply: summarise the last tool result and ask what to do next.
-    const fallback = lastSummary
-      ? `${lastSummary}. What would you like to do next?`
-      : 'Could you tell me a bit more about what you would like to order?';
-    deps.emit('text', { delta: fallback });
-    return fallback;
+  if (!first.text.trim()) {
+    // Some providers end a tool-calling turn with no text. Retry once, with the mutating cart and
+    // order tools removed, so the retry can never add a dish or place an order again.
+    const retryTools = Object.fromEntries(
+      Object.entries(tools).filter(
+        ([name]) => name !== 'add_to_cart' && name !== 'place_order',
+      ),
+    );
+    const nudge: ModelMessage = {
+      role: 'user',
+      content: `Your last reply was empty. Write one or two short sentences to the user now, using these real tool results: ${lastSummary || 'no tool was called'}. Do not call add_to_cart or place_order.`,
+    };
+    const retry = await streamTurn(deps, model, system, [...messages, nudge], retryTools);
+    deps.emit('usage', {
+      model: agentEnv.llm.model,
+      inputTokens: retry.inputTokens,
+      outputTokens: retry.outputTokens,
+      totalTokens: retry.inputTokens + retry.outputTokens,
+    });
+    if (retry.text.trim()) return retry.text;
+  } else {
+    return first.text;
   }
-  return text;
+
+  // Still empty after one retry: answer from the actual tool results.
+  const fallback = replyFromTools(lastTool, lastSummary);
+  deps.emit('text', { delta: fallback });
+  return fallback;
 }
 
 /** Tool traces from a completed model run, used by tests. */
