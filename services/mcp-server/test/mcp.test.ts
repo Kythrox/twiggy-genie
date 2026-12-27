@@ -643,6 +643,72 @@ describe('preview_order and place_order', () => {
     expect(placed.isError).toBe(false);
     expect(placed.data.order.deliveryAddress.addressLine).toBe('9 Residency Road');
   });
+
+  it('refuses to place an order when the profile has no address', async () => {
+    const user = await userWith({ diet: 'veg', allergens: [], city: 'Bengaluru' });
+    await prisma.userProfile.update({
+      where: { userId: user.userId },
+      data: { addressLine: null },
+    });
+    const dish = await openDish({ vegType: 'VEG' });
+    await call(user.client, 'add_to_cart', { dishId: dish.id });
+    const preview = await call(user.client, 'preview_order');
+    const placed = await call(user.client, 'place_order', {
+      confirmationId: String(preview.data.confirmation.confirmationId),
+    });
+    expect(placed.isError).toBe(true);
+    expect(errorCode(placed)).toBe('VALIDATION_FAILED');
+    expect(String(placed.data.error.message)).toContain('delivery address');
+    expect(await prisma.order.count({ where: { userId: user.userId } })).toBe(0);
+  });
+
+  it('lets an evaluation user place an order with no address argument', async () => {
+    // POST /api/eval/token users get a default address in their profile city.
+    const user = await userWith({ diet: 'veg', allergens: [], city: 'Hyderabad' });
+    expect(user.profile.addressLine).toBe('3 Banjara Hills Road');
+    const dish = await openDish({ vegType: 'VEG' });
+    await call(user.client, 'add_to_cart', { dishId: dish.id });
+    const preview = await call(user.client, 'preview_order');
+    const placed = await call(user.client, 'place_order', {
+      confirmationId: String(preview.data.confirmation.confirmationId),
+    });
+    expect(placed.isError).toBe(false);
+    expect(placed.data.order.deliveryAddress.addressLine).toBe('3 Banjara Hills Road');
+    expect(placed.data.order.deliveryAddress.city).toBe('Hyderabad');
+  });
+
+  it('refuses an order above ₹2,000 over MCP until it is acknowledged', async () => {    const user = await userWith({ diet: 'veg', allergens: [], city: 'Bengaluru', budget: 6000 });
+    const dish = await openDish({ vegType: 'VEG' });
+    const quantity = Math.min(50, Math.ceil(2100 / dish.price) + 1);
+    const added = await call(user.client, 'add_to_cart', { dishId: dish.id, quantity });
+    expect(added.isError).toBe(false);
+
+    const preview = await call(user.client, 'preview_order');
+    expect(preview.isError).toBe(false);
+    const total = Number(preview.data.confirmation.total);
+    expect(total).toBeGreaterThan(2000);
+    expect(preview.data.confirmation.requiresBulkAcknowledgement).toBe(true);
+
+    const confirmationId = String(preview.data.confirmation.confirmationId);
+    const refused = await call(user.client, 'place_order', {
+      confirmationId,
+      addressLine: '12 Church Street',
+      city: 'Bengaluru',
+    });
+    expect(refused.isError).toBe(true);
+    expect(errorCode(refused)).toBe('LARGE_ORDER_ACKNOWLEDGEMENT_REQUIRED');
+    expect(Number(refused.data.error.details.total)).toBeGreaterThan(2000);
+    expect(await prisma.order.count({ where: { userId: user.userId } })).toBe(0);
+
+    const placed = await call(user.client, 'place_order', {
+      confirmationId,
+      addressLine: '12 Church Street',
+      city: 'Bengaluru',
+      acknowledgeLargeOrder: true,
+    });
+    expect(placed.isError).toBe(false);
+    expect(Number(placed.data.order.total)).toBeGreaterThan(2000);
+  });
 });
 
 // ---------------------------------------------------------------------------

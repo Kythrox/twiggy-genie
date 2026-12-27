@@ -65,6 +65,9 @@ describe('POST /api/eval/token', () => {
     expect(stored?.diet).toBe('VEG');
     expect(stored?.allergens).toEqual(['peanut']);
     expect(stored?.city).toBe('Bengaluru');
+    // A default address in the profile city, so MCP place_order works with no extra step.
+    expect(stored?.addressLine).toBe('12 Residency Road');
+    expect(first.body.user.profile.addressLine).toBe('12 Residency Road');
     expect(stored?.budgetRupees).toBe(600);
     // City centre coordinates are filled in so ETA calculations always work.
     expect(stored?.lat).toBeTypeOf('number');

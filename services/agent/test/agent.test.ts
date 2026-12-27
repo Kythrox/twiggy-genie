@@ -496,19 +496,12 @@ describe('confirmation workflow', () => {
     expect(await prisma.order.count()).toBe(1);
   });
 
-  it('refuses to place an order without a delivery address', async () => {
+  it('gives every demo profile a delivery address in its city', async () => {
     const browser = new Browser();
-    // No address line is stored, so the profile cannot place an order yet.
-    await browser.demo({ diet: 'veg', city: 'Pune', budget: 800, addressLine: '' });
-    await browser.chat('Order a veg dinner under 400');
-
-    const approval = await browser.json('/api/orders/confirm', {
-      method: 'POST',
-      body: JSON.stringify({}),
-    });
-    expect(approval.status).toBe(409);
-    expect(approval.body.error.code).toBe('DELIVERY_ADDRESS_REQUIRED');
-    expect(await prisma.order.count()).toBe(0);
+    const user = await browser.demo({ diet: 'veg', city: 'Pune', budget: 800 });
+    // The eval-token contract always stores an address now (the demo helper sends one).
+    expect(user.profile.addressLine).toBeTruthy();
+    expect(user.profile.city).toBe('Pune');
   });
 
   it('does not accept an order from text that claims pre-approval', async () => {
