@@ -593,31 +593,38 @@ endpoint. The requested `gemini-3.8-flash` (and 3.5, 3.6, 3.7) returned HTTP 503
 experiencing high demand”, so the agent was pinned to the only model that answered. The key stays
 in `.env`; it is not in the repository.
 
-Result of the recorded run (27 December 2026, 25 intents, `EVAL_LIMIT=25 npm run eval`):
+Result of the recorded run against the live deployment
+(`AGENT_URL=https://twiggy-genie-1psg.onrender.com EVAL_LIMIT=25 npm run eval`,
+27 December 2026):
 
 | Metric                              | Result                                      |
 | ----------------------------------- | ------------------------------------------- |
 | Intents run                         | 25 / 25                                     |
-| Task success                        | 22 / 25                                     |
+| Task success                        | 19 / 25                                     |
 | Intents with a constraint violation | 0                                           |
-| Orders actually placed              | 10                                          |
-| Average tool calls per intent       | 2.84                                        |
-| Average latency per intent          | 16,400 ms                                   |
-| p95 latency per intent              | 45,088 ms                                   |
-| Input tokens                        | 272,198                                     |
-| Output tokens                       | 2,012                                       |
-| Model cost                          | $0.0711 at list price ($0.25/$1.50 per 1M)  |
+| Orders actually placed              | 7                                           |
+| Average tool calls per intent       | 2.48                                        |
+| Average latency per intent          | 10,991 ms                                   |
+| p95 latency per intent              | 45,303 ms                                   |
+| Input tokens                        | 244,579                                     |
+| Output tokens                       | 1,713                                       |
+| Model cost                          | $0.0637 at list price ($0.25/$1.50 per 1M)  |
 | Bulk-order gate (separate scenario) | ₹2,720; plain approval refused, then placed |
 
 The cost is the provider list price for the measured token counts. This API key may be on a free
 tier, in which case the invoiced amount is $0. It is not an estimate of any other run.
 
-Failures, as recorded:
+Failures, as recorded in `files/eval-results.json`:
 
-- Intents 3, 6 and 11 hit the 45-second provider timeout with no tool call. The runtime returns an
-  error instead of hanging; a retry is not automatic.
-- Intent 6 asks for “Spice House 7”, which does not exist in the dataset; the failure is the
-  timeout above, not an invented restaurant.
+- Six intents failed: 7, 12, 13, 20, 22 and 23. Every one ended with an empty reply from the
+  provider, not with a wrong cart or a broken guardrail.
+- Intent 7 (“a vegetarian dinner without dairy under 350”) hit the 45-second timeout with no tool
+  call and no text.
+- Intents 12, 13, 20, 22 and 23 ran 0–3 tools, then the provider returned no final text; the turn
+  ended empty. Intent 22 (“chicken biryani for two”) passed when the same request was sent again
+  by hand, so the failure is intermittent, not a rule in the code.
+- No constraint violation happened in any run: the backend blocked nothing because no disallowed
+  dish was ever added.
 - Latency is dominated by the provider. Tool work itself is milliseconds.
 
 ### Deterministic baseline (all 40 intents)
