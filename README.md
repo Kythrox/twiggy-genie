@@ -630,7 +630,6 @@ Honest notes on the data (also in `docs/DATASET_AUDIT.md` §8):
 
 ## Remaining tasks
 
-1. Public GitHub repository: this working copy has no remote yet.
-2. Refresh tokens, rate limiting, structured audit log, compiled production build.
-3. Shared session store for more than one agent instance.
-4. Live provider test with a real `LLM_API_KEY`.
+1. Refresh tokens, rate limiting, structured audit log, compiled production build.
+2. Shared session store for more than one agent instance.
+3. Live provider test with a real `LLM_API_KEY`.

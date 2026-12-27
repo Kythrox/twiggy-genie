@@ -167,8 +167,8 @@ the order. This is documented in README known issues.
 
 | Requirement                        | Status              | Evidence                                                                                                                                                                                                                                                                                           |
 | ---------------------------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public GitHub repository           | **Missing**         | `git remote -v` is empty and the work is not committed. This is the one scored item that cannot be marked done                                                                                                                                                                                     |
-| Brief's timing requirement         | Not verifiable here | Depends on the repository history                                                                                                                                                                                                                                                                  |
+| Public GitHub repository           | Yes                 | [github.com/Kythrox/twiggy-genie](https://github.com/Kythrox/twiggy-genie) is public on branch `main`; 159 files, no dataset, no `.env`                                                                                                                                                            |
+| Brief's timing requirement         | Not verifiable here | The initial commit was created on 27 December 2026, before the stated deadline, but the challenge portal's own timestamp is the authority                                                                                                                                                          |
 | README setup instructions          | Yes                 | Quick start, scripts, API table, MCP setup, eval results                                                                                                                                                                                                                                           |
 | README evaluation results          | Yes                 | New evaluation section with the 40/40 table                                                                                                                                                                                                                                                        |
 | ARCHITECTURE.md accurate           | Yes                 | Matches the code; §15 now documents the evaluation scripts                                                                                                                                                                                                                                         |
@@ -193,7 +193,8 @@ the order. This is documented in README known issues.
 
 ## 9. Remaining limitations
 
-1. **No public GitHub repository and no commit.** Needs a yes from the owner before publishing.
+1. **Public repository published after the audit.** The commit is on `main`; the dataset is a
+   download step, so a judge must fetch it before `npm run import`.
 2. **No live LLM provider call.** The model loop is tested with a mock; deterministic mode is what
    the evaluation ran.
 3. **Cursor not tested.** The endpoint is standard; the evidence is raw JSON-RPC and the official
@@ -265,4 +266,5 @@ the local database. They do not change the dataset.
   the official zip, as in the README), installed from `package-lock.json`, and run against a new
   empty PostgreSQL cluster. `verify` passed and all 173 tests passed. This check found the
   `db:start` password-file bug recorded in §8; the fixed script passed on the retry.
-- **Not done yet:** the repository has not been created or pushed.
+- **Published:** the repository was created and pushed after this check. The public tree has 159
+  files; `.env`, `data/`, `files/`, `.pgdata/` and logs return 404.
