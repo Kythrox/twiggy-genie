@@ -37,6 +37,7 @@
     "format:check": "prettier --check .",
     "setup": "npm run db:start && npm run db:migrate && npm run import && npm run verify",
     "mcp:check": "tsx scripts/mcp-independent-check.ts",
+    "serve": "node scripts/serve.mjs",
     "agent:check": "tsx scripts/agent-interactions.ts"
   },
   "devDependencies": {

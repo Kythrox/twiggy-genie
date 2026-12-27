@@ -1,0 +1,14 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+node_modules
+.pgdata
+.pglog
+.logs
+files
+data
+docs
+coverage
+*.log

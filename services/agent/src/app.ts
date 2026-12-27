@@ -30,6 +30,7 @@ import {
 import { placePendingOrder, requestPreviewWithTool } from './orders.ts';
 import { SessionStore, type Session, type SessionUser } from './sessions.ts';
 import { buildState, fetchCart } from './state.ts';
+import { proxyRequest } from './proxy.ts';
 
 const publicDir = fileURLToPath(new URL('../public', import.meta.url));
 const COOKIE_NAME = 'genie_sid';
@@ -544,6 +545,22 @@ export async function buildAgentApp(options: AgentAppOptions = {}): Promise<Agen
 
   const server = createServer((req, res) => {
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
+
+    // One public port: forward the MCP endpoint and the evaluation token to the internal
+    // services. Everything else is the web app or its own JSON API.
+    if (url.pathname === '/healthz') {
+      sendJson(res, 200, { status: 'ok', mode, mcpPath: '/mcp' });
+      return;
+    }
+    if (url.pathname === '/mcp') {
+      proxyRequest(req, res, new URL(mcpUrl));
+      return;
+    }
+    if (url.pathname.startsWith('/api/eval/')) {
+      proxyRequest(req, res, new URL(apiUrl), `${url.pathname}${url.search}`);
+      return;
+    }
+
     const work = url.pathname.startsWith('/api/')
       ? handleApi(req, res, url.pathname)
       : serveStatic(req, res, url.pathname);
