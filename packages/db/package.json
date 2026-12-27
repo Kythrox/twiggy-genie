@@ -11,7 +11,7 @@
   },
   "scripts": {
     "generate": "prisma generate",
-    "migrate": "dotenv -e ../../.env -- prisma migrate deploy",
+    "migrate": "dotenv -e ../../.env -- prisma migrate deploy && prisma generate",
     "migrate:dev": "dotenv -e ../../.env -- prisma migrate dev",
     "import": "tsx scripts/import.ts",
     "verify": "tsx scripts/verify.ts",
