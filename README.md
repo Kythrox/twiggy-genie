@@ -540,8 +540,8 @@ with a cookie session.
 - **No refresh tokens or logout revocation.** Access tokens are stateless JWTs (1 hour).
 - **Genie sessions are in memory.** Restarting the agent signs users out; multi-instance needs a
   shared store.
-- **No LLM key in this environment.** The deterministic planner is the default. The model path is
-  tested with a mock model, not a live provider call.
+- **No model key is committed.** Without `LLM_API_KEY` the deterministic planner runs. The live
+  model path is covered by the 25-intent run above and by tests with a mock model.
 - **Voice needs a browser with speech recognition.** Chrome and Edge support it; Firefox does not.
   Without the API the microphone is disabled with an explanation. Speech is transcribed by the
   browser's own service, so audio leaves the browser; this app never stores or forwards audio.
@@ -553,10 +553,9 @@ with a cookie session.
   and the interface says so on every card and banner.
 - **No photo was found for the Healthy category.** That card keeps its hand-drawn SVG
   illustration; the other seven cuisines and the thali and chai pictures are photographs.
-- **The agent chat endpoint has no rate limit.** It is a local application; add a limiter before
-  public exposure.
-- **No rate limiting** on login, registration, the evaluation endpoint or MCP. Add a rate-limit
-  layer before public exposure.
+- **The eval token endpoint is rate limited** (30 requests per minute per address by default).
+  Login, registration, chat and MCP have no rate limit yet; put the app behind a proxy-level
+  limiter before a high-traffic launch.
 - **The MCP endpoint is stateless**, so the server pushes no notifications and cannot resume a
   dropped SSE stream. Each request is independent.
 - **No OAuth.** Authentication is a bearer token from `/api/eval/token` or `/auth/login`.
@@ -564,9 +563,9 @@ with a cookie session.
 - **ETA is an estimate** from fixed speed and road-factor assumptions, not live traffic or courier
   tracking.
 - **The order lifecycle is simulated** from timestamps; nothing contacts a restaurant or courier.
-- **The ₹2,000 large-order gate lives in the agent runtime.** The MCP `preview_order` result
-  carries `requiresBulkAcknowledgement`, but an external MCP client that ignores it can place the
-  order directly. The Genie app and the planner always require the second confirmation.
+- **The ₹2,000 large-order gate is enforced in `place_order`.** Above the threshold the
+  commerce layer refuses the order unless the caller sends `acknowledgeLargeOrder: true` after the
+  user agrees. An external MCP client cannot skip it by replaying a confirmation.
 - **`spice_level` 0 exists** on 430 dishes although the dataset README says 1–5. Data is as-is.
 - **The dataset is not in this repository.** Download it from the official link in [Dataset](#dataset)
   before `npm run import` or `npm run eval`.
@@ -584,13 +583,44 @@ intent text to the real agent, lets the agent call the real MCP tools, then appr
 order (and places it). It writes `docs/EVAL_RESULTS.md` (per-intent table) and
 `files/eval-results.json` (raw results).
 
-**This is a deterministic-planner evaluation, not a live LLM evaluation.** No provider key is
-configured, so the agent used rules to route each request and then called the real MCP tools.
-There were zero model tokens and no provider request. The latency below is local HTTP, MCP and
-PostgreSQL work on this machine; it is not model time. The run proves the tools, guardrails and
-confirmation flow, and it does not benchmark a language model.
+### Live language-model run (25 intents)
 
-Result of the recorded run (27 December 2026, deterministic planner, no model call):
+This run used a real provider: **Gemini 3.1 Flash-Lite**, through the Gemini OpenAI-compatible
+endpoint. The requested `gemini-3.8-flash` (and 3.5, 3.6, 3.7) returned HTTP 503, “model is
+experiencing high demand”, so the agent was pinned to the only model that answered. The key stays
+in `.env`; it is not in the repository.
+
+Result of the recorded run (27 December 2026, 25 intents, `EVAL_LIMIT=25 npm run eval`):
+
+| Metric                              | Result                                      |
+| ----------------------------------- | ------------------------------------------- |
+| Intents run                         | 25 / 25                                     |
+| Task success                        | 22 / 25                                     |
+| Intents with a constraint violation | 0                                           |
+| Orders actually placed              | 10                                          |
+| Average tool calls per intent       | 2.84                                        |
+| Average latency per intent          | 16,400 ms                                   |
+| p95 latency per intent              | 45,088 ms                                   |
+| Input tokens                        | 272,198                                     |
+| Output tokens                       | 2,012                                       |
+| Model cost                          | $0.0711 at list price ($0.25/$1.50 per 1M)  |
+| Bulk-order gate (separate scenario) | ₹2,720; plain approval refused, then placed |
+
+The cost is the provider list price for the measured token counts. This API key may be on a free
+tier, in which case the invoiced amount is $0. It is not an estimate of any other run.
+
+Failures, as recorded:
+
+- Intents 3, 6 and 11 hit the 45-second provider timeout with no tool call. The runtime returns an
+  error instead of hanging; a retry is not automatic.
+- Intent 6 asks for “Spice House 7”, which does not exist in the dataset; the failure is the
+  timeout above, not an invented restaurant.
+- Latency is dominated by the provider. Tool work itself is milliseconds.
+
+### Deterministic baseline (all 40 intents)
+
+The earlier run used no provider key: rules routed each request and called the same real MCP
+tools. It proves the tools, guardrails and confirmation flow, not model quality.
 
 | Metric                              | Result            |
 | ----------------------------------- | ----------------- |
@@ -612,10 +642,9 @@ What the checks mean:
   and checked by a separate ₹4,090 scenario in the same run (see `docs/EVAL_RESULTS.md`).
 - **Constraint violations** count cart lines that break the stored diet, a declared allergen or a
   price limit. The backend blocked every attempt, so the count is zero.
-- **Latency** is the wall time for the intent, including the approval turn. The agent runs locally,
-  so most of it is PostgreSQL and MCP round trips.
-- **Cost** is zero because no provider key is configured. With `LLM_API_KEY` set, the model
-  provider bills per token; this table does not estimate that.
+- **Latency** is the wall time for the intent, including the approval turn.
+- **Cost** is zero in this baseline because no provider key was configured. The live-model table
+  above uses measured tokens and the provider list price.
 
 Honest notes on the data (also in `docs/DATASET_AUDIT.md` §8):
 
@@ -628,8 +657,34 @@ Honest notes on the data (also in `docs/DATASET_AUDIT.md` §8):
 - Intent 34 (Hyderabad, dessert under ₹150, tree-nut allergy) has no match in the data. The agent
   says so and does not relax the allergen filter.
 
+## Deployment: one public URL
+
+One process owns the public port. `/` is the web app, `/mcp` is the MCP endpoint and
+`/api/eval/token` is the evaluation token. The API and the MCP server listen on loopback ports
+inside the same container, and the web server proxies to them.
+
+```bash
+npm run serve          # http://localhost:3000, MCP at /mcp
+```
+
+Docker runs Prisma generate, migrations and the dataset import before it serves:
+
+```bash
+docker build -t twiggy-genie .
+docker run --rm -p 3000:3000 -e DATABASE_URL=... -e JWT_SECRET=... \
+  -e LLM_API_KEY=... -e LLM_BASE_URL=... -e LLM_MODEL=... twiggy-genie
+```
+
+The dataset is downloaded at image build from the official URL, because it is not in git.
+`EVAL_TOKEN_ENABLED=true` is set in the image, and the token endpoint is rate limited per address
+(30 requests per minute by default).
+
+For Render with a hosted Postgres, follow [docs/DEPLOY.md](docs/DEPLOY.md) or apply
+[`render.yaml`](render.yaml).
+
 ## Remaining tasks
 
-1. Refresh tokens, rate limiting, structured audit log, compiled production build.
+1. Refresh tokens, structured audit log, compiled production build.
 2. Shared session store for more than one agent instance.
-3. Live provider test with a real `LLM_API_KEY`.
+3. A provider model with stable capacity; the requested Gemini 3.8 Flash returned 503 during the
+   recorded run.

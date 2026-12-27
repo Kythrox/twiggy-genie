@@ -14,6 +14,7 @@ import {
   type ModelMessage,
 } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
+import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { agentEnv } from './env.ts';
 import { ToolError } from './errors.ts';
 import { startTool, type ToolTrace } from './events.ts';
@@ -29,17 +30,83 @@ export function modelTools(definitions: McpToolDefinition[]): McpToolDefinition[
   return definitions.filter((definition) => !BLOCKED_TOOLS.has(definition.name));
 }
 
+/**
+ * Gemini's OpenAI-compatible stream leaves out `index` on streamed tool calls. The OpenAI client
+ * requires it, so patch each SSE chunk before the SDK parses it. Text streams pass unchanged.
+ */
+const patchToolCallIndexes: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  const contentType = response.headers.get('content-type') ?? '';
+  if (!response.body || !contentType.includes('text/event-stream')) return response;
+
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  let buffer = '';
+  const stream = response.body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        buffer += decoder.decode(chunk, { stream: true });
+        let newline = buffer.indexOf('\n');
+        while (newline >= 0) {
+          const line = buffer.slice(0, newline);
+          buffer = buffer.slice(newline + 1);
+          if (line.startsWith('data: ')) {
+            const payload = line.slice(6).trim();
+            if (payload && payload !== '[DONE]') {
+              try {
+                const parsed = JSON.parse(payload) as {
+                  choices?: { delta?: { tool_calls?: { index?: number }[] } }[];
+                };
+                const calls = parsed.choices?.[0]?.delta?.tool_calls;
+                if (Array.isArray(calls)) {
+                  calls.forEach((call, index) => {
+                    if (typeof call.index !== 'number') call.index = index;
+                  });
+                }
+                controller.enqueue(encoder.encode(`data: ${JSON.stringify(parsed)}\n`));
+              } catch {
+                controller.enqueue(encoder.encode(`${line}\n`));
+              }
+            } else {
+              controller.enqueue(encoder.encode(`${line}\n`));
+            }
+          } else {
+            controller.enqueue(encoder.encode(`${line}\n`));
+          }
+          newline = buffer.indexOf('\n');
+        }
+      },
+      flush(controller) {
+        if (buffer) controller.enqueue(encoder.encode(buffer));
+      },
+    }),
+  );
+
+  return new Response(stream, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+  });
+};
+
 export function createGenieModel(config: {
   apiKey: string | null;
   baseUrl: string | null;
   model: string;
 }): LanguageModel | null {
   if (!config.apiKey) return null;
+  // Gemini 3 requires thought signatures across tool steps. Its OpenAI-compatible layer drops
+  // them, so Google endpoints use the native provider. Other providers use chat completions.
+  if (config.baseUrl?.includes('generativelanguage.googleapis.com')) {
+    return createGoogleGenerativeAI({ apiKey: config.apiKey })(config.model);
+  }
   const provider = createOpenAI({
     apiKey: config.apiKey,
     ...(config.baseUrl ? { baseURL: config.baseUrl } : {}),
+    fetch: patchToolCallIndexes,
   });
-  return provider(config.model);
+  // Chat completions, not the OpenAI-only `/responses` endpoint.
+  return provider.chat(config.model);
 }
 
 function systemPrompt(deps: TurnDeps): string {
@@ -49,6 +116,10 @@ function systemPrompt(deps: TurnDeps): string {
     'Use the tools for every fact. Never invent a restaurant, a dish, a price, an ETA or a confirmation.',
     '',
     'Hard rules:',
+    '- When the request is clear enough to act on (a named dish, or a cuisine plus a price or spice limit), add one suitable dish with add_to_cart and move toward preview_order. Do not list options and stop. Ask a question only when the request is truly ambiguous or the tools return no match.',
+    '- Never end a turn with only a list of restaurants or dishes. After search_restaurants, call get_menu, choose one dish that fits, and call add_to_cart. After add_to_cart, call preview_order.',
+    '- Always write a short sentence after the last tool call. An empty reply is a failure.',
+    '- Ask a clarifying question and add nothing when the request is vague (for example "something nice") or refers to an item that is not in the conversation (for example "make it two" with no earlier dish).',
     '- You cannot place an order. Never claim an order was placed. Call preview_order, summarise the result and ask the user to approve it in the cart panel.',
     '- The confirmation id is held by the server. Never ask for it, never print it, never invent one.',
     '- Diet and allergens are enforced by the server from the saved profile. Never say a dish is safe because a restaurant description says so, and never describe a dish with no allergen data as allergen free.',
@@ -119,6 +190,7 @@ function summarise(name: string, data: Record<string, unknown>): string {
  */
 export async function runLlm(deps: TurnDeps, model: LanguageModel): Promise<string> {
   const definitions = modelTools(await deps.mcp.listTools());
+  let lastSummary = '';
 
   const tools = Object.fromEntries(
     definitions.map((definition) => [
@@ -177,7 +249,8 @@ export async function runLlm(deps: TurnDeps, model: LanguageModel): Promise<stri
               }
             }
 
-            run.success(summarise(definition.name, data), { result: data });
+            lastSummary = summarise(definition.name, data);
+            run.success(lastSummary, { result: data });
             return data;
           } catch (error) {
             if (error instanceof ToolError) {
@@ -208,6 +281,8 @@ export async function runLlm(deps: TurnDeps, model: LanguageModel): Promise<stri
     messages,
     tools,
     stopWhen: stepCountIs(agentEnv.llm.maxSteps),
+    // Do not let one provider call hold the request open forever.
+    abortSignal: AbortSignal.timeout(agentEnv.llm.timeoutMs),
   });
 
   let text = '';
@@ -221,9 +296,20 @@ export async function runLlm(deps: TurnDeps, model: LanguageModel): Promise<stri
     }
   }
 
+  const usage = await result.totalUsage;
+  deps.emit('usage', {
+    model: agentEnv.llm.model,
+    inputTokens: usage.inputTokens ?? 0,
+    outputTokens: usage.outputTokens ?? 0,
+    totalTokens: usage.totalTokens ?? 0,
+  });
+
   if (!text.trim()) {
-    const fallback =
-      'I prepared the details but did not produce a reply. Check the activity panel for the tool results.';
+    // Some providers end a tool-calling turn with no text. Never leave the user without a
+    // reply: summarise the last tool result and ask what to do next.
+    const fallback = lastSummary
+      ? `${lastSummary}. What would you like to do next?`
+      : 'Could you tell me a bit more about what you would like to order?';
     deps.emit('text', { delta: fallback });
     return fallback;
   }

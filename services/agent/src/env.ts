@@ -32,6 +32,7 @@ export const agentEnv = {
     baseUrl: process.env.LLM_BASE_URL ?? null,
     model: process.env.LLM_MODEL ?? 'gpt-4o-mini',
     maxSteps: integer('LLM_MAX_STEPS', 8),
+    timeoutMs: integer('LLM_TIMEOUT_MS', 45_000),
   },
 } as const;
 

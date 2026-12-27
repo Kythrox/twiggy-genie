@@ -10,6 +10,7 @@
     "start": "tsx src/main.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "^2.0.117",
     "@ai-sdk/openai": "^2.0.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "@prisma/client": "6.19.3",
