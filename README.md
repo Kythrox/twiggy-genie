@@ -1,5 +1,7 @@
 # Twiggy Genie
 
+**Live app: <https://twiggy-genie-1psg.onrender.com>**
+
 Monorepo for the Twiggy Genie food ordering platform.
 
 - **Phase 002 (commerce foundation)**: PostgreSQL schema, dataset import and verification, the
@@ -659,6 +661,20 @@ Honest notes on the data (also in `docs/DATASET_AUDIT.md` §8):
   says so and does not relax the allergen filter.
 
 ## Deployment: one public URL
+
+**Live deployment: <https://twiggy-genie-1psg.onrender.com>**
+
+| What | URL |
+| --- | --- |
+| Web app | <https://twiggy-genie-1psg.onrender.com> |
+| Health | <https://twiggy-genie-1psg.onrender.com/healthz> |
+| MCP server | `https://twiggy-genie-1psg.onrender.com/mcp` (Streamable HTTP, `Authorization: Bearer <token>`) |
+| Eval token | `POST https://twiggy-genie-1psg.onrender.com/api/eval/token` |
+
+Hosting: Render, free plan, Oregon (US West), Docker web service plus a Render Postgres
+(`twiggy-db`). The service sleeps after 15 idle minutes, so the first request can take about a
+minute. The deployed model is `gemini-3.1-flash-lite`: the requested `gemini-3.8-flash` returned
+HTTP 503 (high demand) from the provider. Change `LLM_MODEL` in the Render environment to switch.
 
 One process owns the public port. `/` is the web app, `/mcp` is the MCP endpoint and
 `/api/eval/token` is the evaluation token. The API and the MCP server listen on loopback ports

@@ -334,6 +334,10 @@ public :$PORT
   └── /healthz       process health
 ```
 
+The live deployment is <https://twiggy-genie-1psg.onrender.com> (Render, free plan, Oregon): web
+app at `/`, MCP at `/mcp`, eval token at `/api/eval/token`. The deployed model is
+`gemini-3.1-flash-lite`, because `gemini-3.8-flash` returned 503.
+
 `scripts/serve.mjs` starts the API (4000), the MCP server (3001) and the agent, waits for both
 health checks, then starts the public process. `services/agent/src/proxy.ts` forwards `/mcp` and
 `/api/eval/*` without buffering, preserving the bearer token and the JSON-RPC body.
