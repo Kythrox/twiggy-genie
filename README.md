@@ -614,7 +614,7 @@ Result of the recorded run against the live deployment
 The cost is the provider list price for the measured token counts. This API key may be on a free
 tier, in which case the invoiced amount is $0. It is not an estimate of any other run.
 
-Failures, as recorded in `files/eval-results.json`:
+Failures in this first live run:
 
 - Six intents failed: 7, 12, 13, 20, 22 and 23. Every one ended with an empty reply from the
   provider, not with a wrong cart or a broken guardrail.
@@ -626,6 +626,32 @@ Failures, as recorded in `files/eval-results.json`:
 - No constraint violation happened in any run: the backend blocked nothing because no disallowed
   dish was ever added.
 - Latency is dominated by the provider. Tool work itself is milliseconds.
+
+#### Second live run (retry build, later reverted)
+
+A second 25-intent run was made against the same live URL. It ran on a build that retried an
+empty model reply once, with the cart tools removed from the retry. That build was reverted
+afterwards, so the live site no longer has it.
+
+| Metric                              | Result           |
+| ----------------------------------- | ---------------- |
+| Intents run                         | 25 / 25          |
+| Task success                        | 17 / 25          |
+| Intents with a constraint violation | 0                |
+| Orders actually placed              | 8                |
+| Average tool calls per intent       | 2.68             |
+| Average latency per intent          | 10,603 ms        |
+| p95 latency per intent              | 25,308 ms        |
+| Input tokens                        | 264,275          |
+| Output tokens                       | 1,957            |
+| Model cost                          | $0.0690 at list price |
+
+Eight intents failed: 8, 16, 17, 18, 19, 23, 24 and 25. Every one had an empty reply, and the
+live stream showed `AGENT_ERROR` for it, not an empty model text. The retry only ran on empty
+text, so it did not engage. The cause of the error is not confirmed.
+
+`files/eval-results.json` holds the raw results of this second run, not the first. The tables
+above describe the first run.
 
 ### Deterministic baseline (all 40 intents)
 

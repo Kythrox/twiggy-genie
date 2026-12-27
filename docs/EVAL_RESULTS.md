@@ -26,6 +26,32 @@ Checks marked `n/a` mean no dish was added, so that rule was not exercised. They
 
 Cost uses the provider list price of $0.25/1M input and $1.5/1M output tokens (Gemini 3.8 Flash, through 31 December 2026). Token counts come from the provider response. A free tier would bill $0; this is a list-price figure, not an invoice.
 
+## Second live run (retry build, later reverted)
+
+A second 25-intent run was made on the live URL on 2026-12-27 at about 15:24 UTC. It ran on a
+build that retried an empty model reply once, with the cart tools removed from the retry. That
+build was reverted after this run, so the live site no longer has it.
+
+| Metric | Value |
+| --- | --- |
+| Intents run | 25 |
+| Task success | 17/25 (68%) |
+| Intents with a constraint violation | 0 |
+| Orders actually placed | 8 |
+| Average tool calls per intent | 2.68 |
+| Average latency per intent | 10,603 ms |
+| p95 latency per intent | 25,308 ms |
+| Input tokens | 264,275 |
+| Output tokens | 1,957 |
+| Model cost | $0.0690 at list price |
+
+Eight intents failed: 8, 16, 17, 18, 19, 23, 24 and 25. Every failure had an empty reply, and the
+live stream showed `AGENT_ERROR` for it, not an empty model text. The retry only runs on empty
+text, so it did not engage for these errors. The cause of the error is not confirmed.
+
+The raw results in `files/eval-results.json` are from this second run. The tables above describe
+the first run.
+
 ## Separate ₹2,000 gate check (not one of the 40 intents)
 
 Intent 5 cannot reach ₹2,000 from the dataset: its profile budget is ₹400 and Pune has no Biryani restaurant. The gate is checked by a separate scenario in the same run, using a fresh user and a 10-unit order.
