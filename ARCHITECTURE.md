@@ -323,7 +323,33 @@ the preview and the orders. It writes `docs/EVAL_RESULTS.md` and `files/eval-res
 checks auth, discovery, guardrails and confirmation handling without the MCP SDK.
 `scripts/agent-interactions.ts` (`npm run agent:check`) records the seven judge interactions.
 
-## 16. Deliberately out of scope
+## 16. Single-port deployment
 
-Payments, notifications, courier integration, OAuth, deployment manifests, wake-word listening,
-background listening and group ordering.
+```
+public :$PORT
+  ├── /              static web app (services/agent)
+  ├── /api/*         agent JSON API
+  ├── /api/eval/*    proxied to the internal API
+  ├── /mcp           proxied to the internal MCP server
+  └── /healthz       process health
+```
+
+`scripts/serve.mjs` starts the API (4000), the MCP server (3001) and the agent, waits for both
+health checks, then starts the public process. `services/agent/src/proxy.ts` forwards `/mcp` and
+`/api/eval/*` without buffering, preserving the bearer token and the JSON-RPC body.
+
+- **Container**: `Dockerfile` installs dependencies, generates Prisma, downloads the dataset from
+  the official URL, and runs `scripts/start.sh` (generate → migrate → import → serve).
+- **Hosted database**: `DATABASE_URL` points at managed Postgres. `render.yaml` creates a free
+  Render Postgres and a Docker web service together; `docs/DEPLOY.md` has the click steps.
+- **Eval token**: `EVAL_TOKEN_ENABLED=true` in the image, with a per-address fixed-window limit
+  (`EVAL_TOKEN_RATE_LIMIT_PER_MINUTE`, default 30).
+- **Large orders**: above `BULK_ORDER_THRESHOLD_RUPEES` the commerce `placeOrder` refuses the
+  transaction unless `acknowledgeLargeOrder` is true. The MCP tool schema exposes the flag and its
+  description tells the model to ask the user first. The agent sends it only after the approval
+  path recorded a bulk acknowledgement.
+
+## 17. Deliberately out of scope
+
+Payments, notifications, courier integration, OAuth, wake-word listening, background listening
+and group ordering.

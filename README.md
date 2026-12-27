@@ -251,7 +251,8 @@ Command line helper: `npm run eval:token -- --diet jain --allergens peanut --cit
 
 ## MCP server
 
-- **Endpoint**: `POST http://127.0.0.1:3001/mcp` (configurable with `MCP_PORT` and `MCP_PATH`).
+- **Endpoint**: on a deployment, `POST https://<host>/mcp`; locally `http://127.0.0.1:3000/mcp`
+  with `npm run serve` (the internal MCP port is still configurable with `MCP_PORT` and `MCP_PATH`).
 - **Transport**: Streamable HTTP, stateless (`sessionIdGenerator: undefined`). Each request gets a
   server instance bound to the token's user.
 - **Auth**: `Authorization: Bearer <jwt>` is required on every request. A missing or invalid token
@@ -272,7 +273,7 @@ Windows: `%APPDATA%\Claude\claude_desktop_config.json`) and restart Claude Deskt
   "mcpServers": {
     "twiggy-genie": {
       "type": "http",
-      "url": "http://127.0.0.1:3001/mcp",
+      "url": "http://127.0.0.1:3000/mcp",
       "headers": {
         "Authorization": "Bearer <paste the token from POST /api/eval/token>"
       }
@@ -291,7 +292,7 @@ and place the order after I confirm."_ Claude should chain `search_restaurants` 
 ```bash
 # Terminal UI
 npx @modelcontextprotocol/inspector
-# then: Transport = Streamable HTTP, URL = http://127.0.0.1:3001/mcp,
+# then: Transport = Streamable HTTP, URL = http://127.0.0.1:3000/mcp,
 #       Header = Authorization: Bearer <token>
 
 # Headless CLI (used for the results in this phase)
